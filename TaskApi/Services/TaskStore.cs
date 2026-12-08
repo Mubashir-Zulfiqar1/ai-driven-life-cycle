@@ -24,11 +24,11 @@ public class TaskStore
         }
     }
 
-    public TaskItem Add(string title)
+    public TaskItem Add(string title, string priority = "Medium")
     {
         lock (_lock)
         {
-            var task = new TaskItem { Id = _nextId++, Title = title, IsCompleted = false };
+            var task = new TaskItem { Id = _nextId++, Title = title, Priority = priority, IsCompleted = false };
             _tasks.Add(task);
             return task;
         }
