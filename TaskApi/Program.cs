@@ -1,6 +1,21 @@
 using TaskApi.Models;
 using TaskApi.Services;
 
+static string? NormalizePriority(string? priority)
+{
+    if (string.IsNullOrWhiteSpace(priority))
+    {
+        return "Medium";
+    }
+    return priority.Trim().ToLowerInvariant() switch
+    {
+        "low" => "Low",
+        "medium" => "Medium",
+        "high" => "High",
+        _ => null
+    };
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddEndpointsApiExplorer();
@@ -26,7 +41,12 @@ app.MapPost("/tasks", (CreateTaskRequest request, TaskStore store) =>
     {
         return Results.BadRequest(new { error = "Title is required." });
     }
-    var task = store.Add(request.Title.Trim());
+    var priority = NormalizePriority(request.Priority);
+    if (priority is null)
+    {
+        return Results.BadRequest(new { error = "Priority must be Low, Medium or High." });
+    }
+    var task = store.Add(request.Title.Trim(), priority);
     return Results.Created($"/tasks/{task.Id}", task);
 });
 
@@ -37,4 +57,4 @@ app.Run();
 
 public partial class Program { }
 
-public record CreateTaskRequest(string Title);
+public record CreateTaskRequest(string Title, string? Priority = null);
