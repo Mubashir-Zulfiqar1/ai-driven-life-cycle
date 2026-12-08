@@ -30,7 +30,19 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.MapGet("/tasks", (TaskStore store) => Results.Ok(store.GetAll()));
+app.MapGet("/tasks", (string? priority, TaskStore store) =>
+{
+    if (string.IsNullOrWhiteSpace(priority))
+    {
+        return Results.Ok(store.GetAll());
+    }
+    var normalized = NormalizePriority(priority);
+    if (normalized is null)
+    {
+        return Results.BadRequest(new { error = "Priority must be Low, Medium or High." });
+    }
+    return Results.Ok(store.GetAll().Where(t => t.Priority == normalized).ToList());
+});
 
 app.MapGet("/tasks/{id:int}", (int id, TaskStore store) =>
     store.GetById(id) is TaskItem task ? Results.Ok(task) : Results.NotFound());
